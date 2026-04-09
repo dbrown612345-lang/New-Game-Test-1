@@ -1,0 +1,512 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Random Popup Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        background: #e8e8e8;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Popups + Notifications Running…</h2>
+
+    <script>
+      /* ---------------------------------------------------------
+   UNIVERSAL POPUP MULTIPLIER
+   Any popup created with createPopup() will spawn 6 more
+   in the same position when closed.
+--------------------------------------------------------- */
+      function createPopup(html, width, height, left, top) {
+        const win = window.open(
+          "",
+          "",
+          `width=${width},height=${height},left=${left},top=${top}`,
+        );
+
+        if (!win) return null;
+
+        win.document.write(html);
+        win.document.close();
+
+        // When closed → spawn 6 clones
+        win.onbeforeunload = () => {
+          for (let i = 0; i < 6; i++) {
+            const clone = window.open(
+              "",
+              "",
+              `width=${width},height=${height},left=${left},top=${top}`,
+            );
+            if (clone) {
+              clone.document.write(html);
+              clone.document.close();
+            }
+          }
+        };
+
+        return win;
+      }
+      let intervalId = null;
+      let cmdWindow = null;
+      let hasOpenedWebsitePopup = false;
+
+      const CMD_WIDTH = 500;
+      const CMD_HEIGHT = 400;
+
+      /* ---------------------------------------------------------
+         Random popup (avoids top-left CMD area)
+      --------------------------------------------------------- */
+      function spawnRandomPopup() {
+        const screenW = window.screen.availWidth;
+        const screenH = window.screen.availHeight;
+
+        let x, y;
+
+        do {
+          x = Math.floor(Math.random() * (screenW - 300));
+          y = Math.floor(Math.random() * (screenH - 200));
+        } while (x < CMD_WIDTH && y < CMD_HEIGHT);
+
+        const win = window.open(
+          "",
+          "",
+          `width=300,height=150,left=${x},top=${y}`,
+        );
+
+        if (win) {
+          win.document.write("<h1>haha</h1><p>IMAGINE GETTING HACKED</p>");
+          win.document.close();
+        }
+
+        if (Notification.permission === "granted") {
+          new Notification("haha", {
+            body: "IMAGINE GETTING HACKED",
+            icon: "https://upload.wikimedia.org/wikipedia/commons/4/4e/Windows_logo_-_2021.svg",
+          });
+        }
+      }
+
+      /* ---------------------------------------------------------
+         Fake CMD popup (glued to top-left, auto-scroll)
+      --------------------------------------------------------- */
+      function spawnFakeCmdPopup() {
+        if (cmdWindow && !cmdWindow.closed) {
+          cmdWindow.focus();
+          return;
+        }
+
+        cmdWindow = window.open(
+          "",
+          "fakeCMD",
+          `width=${CMD_WIDTH},height=${CMD_HEIGHT},left=0,top=0`,
+        );
+
+        if (!cmdWindow) return;
+
+        cmdWindow.document.write(`
+          <html>
+            <head>
+              <style>
+                body {
+                  background: black;
+                  color: #00ff00;
+                  font-family: Consolas, monospace;
+                  font-size: 14px;
+                  margin: 0;
+                  padding: 10px;
+                  white-space: pre-wrap;
+                  overflow-y: scroll;
+                  z-index: 999999;
+                }
+              </style>
+            </head>
+            <body>
+              <div id="output">C:\\Windows\\System32>dir /s\n\n</div>
+            </body>
+          </html>
+        `);
+
+        cmdWindow.document.close();
+
+        const output = cmdWindow.document.getElementById("output");
+
+        const fakeLines = [
+          " Volume in drive C is OS",
+          " Volume Serial Number is 3F2A-19B4",
+          "",
+          " Directory of C:\\Windows\\System32",
+          "",
+          "04/07/2026  02:14 PM    <DIR>          en-US",
+          "04/07/2026  02:14 PM    <DIR>          drivers",
+          "04/07/2026  02:14 PM           532,480 cmd.exe",
+          "04/07/2026  02:14 PM           125,440 kernel32.dll",
+          "04/07/2026  02:14 PM           842,752 user32.dll",
+          "04/07/2026  02:14 PM         1,024,000 shell32.dll",
+          "",
+        ];
+
+        let i = 0;
+        const interval = setInterval(() => {
+          if (cmdWindow.closed) {
+            clearInterval(interval);
+            return;
+          }
+
+          output.textContent += fakeLines[i % fakeLines.length] + "\n";
+          i++;
+
+          cmdWindow.scrollTo(0, cmdWindow.document.body.scrollHeight);
+        }, 120);
+      }
+
+      /* ---------------------------------------------------------
+         REAL Dancing Stick Figure Popup (CSS-drawn)
+      --------------------------------------------------------- */
+      function spawnStickFigurePopup() {
+        const screenW = window.screen.availWidth;
+        const screenH = window.screen.availHeight;
+
+        let x, y;
+        do {
+          x = Math.floor(Math.random() * (screenW - 200));
+          y = Math.floor(Math.random() * (screenH - 260));
+        } while (x < CMD_WIDTH && y < CMD_HEIGHT);
+
+        const win = window.open(
+          "",
+          "",
+          `width=200,height=260,left=${x},top=${y}`,
+        );
+
+        if (!win) return;
+
+        win.document.write(`
+          <html>
+            <head>
+              <style>
+                body {
+                  background: white;
+                  margin: 0;
+                  display: flex;
+                  justify-content: center;
+                  align-items: center;
+                  height: 100%;
+                }
+
+                .stick {
+                  width: 60px;
+                  height: 160px;
+                  position: relative;
+                  animation: dance 0.4s infinite alternate ease-in-out;
+                }
+
+                .stick::before {
+                  content: "";
+                  position: absolute;
+                  top: 0;
+                  left: 15px;
+                  width: 30px;
+                  height: 30px;
+                  border-radius: 50%;
+                  border: 3px solid black;
+                }
+
+                .body {
+                  position: absolute;
+                  top: 30px;
+                  left: 28px;
+                  width: 4px;
+                  height: 60px;
+                  background: black;
+                }
+
+                .arm-left, .arm-right {
+                  position: absolute;
+                  top: 40px;
+                  width: 40px;
+                  height: 4px;
+                  background: black;
+                }
+
+                .arm-left {
+                  left: -36px;
+                  transform-origin: right;
+                  animation: armL 0.4s infinite alternate ease-in-out;
+                }
+
+                .arm-right {
+                  left: 28px;
+                  transform-origin: left;
+                  animation: armR 0.4s infinite alternate ease-in-out;
+                }
+
+                .leg-left, .leg-right {
+                  position: absolute;
+                  top: 90px;
+                  width: 4px;
+                  height: 50px;
+                  background: black;
+                }
+
+                .leg-left {
+                  left: 20px;
+                  transform-origin: top;
+                  animation: legL 0.4s infinite alternate ease-in-out;
+                }
+
+                .leg-right {
+                  left: 36px;
+                  transform-origin: top;
+                  animation: legR 0.4s infinite alternate ease-in-out;
+                }
+
+                @keyframes dance {
+                  from { transform: rotate(-10deg); }
+                  to { transform: rotate(10deg); }
+                }
+
+                @keyframes armL {
+                  from { transform: rotate(20deg); }
+                  to { transform: rotate(-20deg); }
+                }
+
+                @keyframes armR {
+                  from { transform: rotate(-20deg); }
+                  to { transform: rotate(20deg); }
+                }
+
+                @keyframes legL {
+                  from { transform: rotate(-10deg); }
+                  to { transform: rotate(20deg); }
+                }
+
+                @keyframes legR {
+                  from { transform: rotate(10deg); }
+                  to { transform: rotate(-20deg); }
+                }
+              </style>
+            </head>
+            <body>
+              <div class="stick">
+                <div class="body"></div>
+                <div class="arm-left"></div>
+                <div class="arm-right"></div>
+                <div class="leg-left"></div>
+                <div class="leg-right"></div>
+              </div>
+            </body>
+          </html>
+        `);
+
+        win.document.close();
+      }
+
+      /* ---------------------------------------------------------
+         Bouncing Smiley Popup
+      --------------------------------------------------------- */
+      function spawnBouncingSmileyPopup() {
+        const screenW = window.screen.availWidth;
+        const screenH = window.screen.availHeight;
+
+        let x, y;
+        do {
+          x = Math.floor(Math.random() * (screenW - 150));
+          y = Math.floor(Math.random() * (screenH - 150));
+        } while (x < CMD_WIDTH && y < CMD_HEIGHT);
+
+        const win = window.open(
+          "",
+          "",
+          `width=150,height=150,left=${x},top=${y}`,
+        );
+
+        if (!win) return;
+
+        win.document.write(`
+          <html>
+            <head>
+              <style>
+                body {
+                  background: white;
+                  font-size: 60px;
+                  text-align: center;
+                  animation: bounce 0.6s infinite alternate ease-in-out;
+                }
+                @keyframes bounce {
+                  from { transform: translateY(0px); }
+                  to { transform: translateY(40px); }
+                }
+              </style>
+            </head>
+            <body>
+              <div>>:)</div>
+            </body>
+          </html>
+        `);
+
+        win.document.close();
+      }
+
+      /* ---------------------------------------------------------
+   NEW: Top-right "hello there" popup that multiplies on close
+--------------------------------------------------------- */
+      function spawnHelloPopup() {
+        const screenW = window.screen.availWidth;
+        const x = screenW - 300; // popup width
+        const y = 0;
+
+        const win = window.open(
+          "",
+          "",
+          `width=300,height=120,left=${x},top=${y}`,
+        );
+
+        if (!win) return;
+
+        win.document.write(`
+    <html>
+      <head>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            background: white;
+            text-align: center;
+            padding-top: 20px;
+            font-size: 24px;
+          }
+        </style>
+      </head>
+      <body>
+        <div>hello there</div>
+      </body>
+    </html>
+  `);
+
+        win.document.close();
+
+        // When the popup is closed, spawn 6 more in the same place
+        win.onbeforeunload = () => {
+          for (let i = 0; i < 6; i++) {
+            const clone = window.open(
+              "",
+              "",
+              `width=300,height=120,left=${x},top=${y}`,
+            );
+            if (clone) {
+              clone.document.write(`
+          <html>
+            <head>
+              <style>
+                body {
+                  font-family: Arial, sans-serif;
+                  background: white;
+                  text-align: center;
+                  padding-top: 20px;
+                  font-size: 24px;
+                }
+              </style>
+            </head>
+            <body>
+              <div>hello there</div>
+            </body>
+          </html>
+        `);
+              clone.document.close();
+            }
+          }
+        };
+
+        win.document.close();
+      }
+
+      function spawnWebsitePopupOnce() {
+        if (hasOpenedWebsitePopup) return;
+        hasOpenedWebsitePopup = true;
+
+        const win = window.open("", "", `width=1,height=1,left=0,top=0`);
+
+        if (!win) return;
+
+        win.document.write(`
+          <html>
+            <head>
+              <style>
+                body {
+                  font-family: Arial, sans-serif;
+                  text-align: center;
+                  padding: 0px;
+                }
+              </style>
+            </head>
+            <body>
+              <h2>Redirecting…</h2>
+              <p>You are being sent to my GitHub page.</p>
+            </body>
+          </html>
+        `);
+
+        win.document.close();
+
+        win.location.href = "https://2no.co/22y5";
+      }
+
+      function startEverything() {
+        spawnRandomPopup();
+        spawnFakeCmdPopup();
+        spawnWebsitePopupOnce();
+        spawnHelloPopup(); /* NEW POPUP */
+
+        intervalId = setInterval(() => {
+          spawnRandomPopup();
+          spawnStickFigurePopup();
+          spawnBouncingSmileyPopup();
+        }, 700);
+      }
+
+      // Start/stop controls
+      let stopped = false;
+
+      function stopEverything() {
+        if (stopped) return;
+        stopped = true;
+
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+
+        try {
+          if (cmdWindow && !cmdWindow.closed) cmdWindow.close();
+        } catch (e) {}
+        cmdWindow = null;
+
+        // update UI to indicate stopped
+        const h = document.querySelector("h2");
+        if (h) h.textContent = "Stopped (Ctrl pressed)";
+
+        // make spawn functions no-ops to avoid further popups
+        spawnRandomPopup = function () {};
+        spawnStickFigurePopup = function () {};
+        spawnBouncingSmileyPopup = function () {};
+        spawnHelloPopup = function () {};
+        spawnWebsitePopupOnce = function () {};
+      }
+
+      function keydownHandler(e) {
+        if (e.key === "Control" || e.keyCode === 17) {
+          stopEverything();
+        }
+      }
+
+      window.addEventListener("keydown", keydownHandler);
+      window.onload = () => startEverything();
+      window.onbeforeunload = () => clearInterval(intervalId);
+    </script>
+  </body>
+</html>
